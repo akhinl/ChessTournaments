@@ -16,48 +16,49 @@ def fetch_events() -> list[dict]:
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
 
-    table = soup.find("table")
-    if not table:
+    tables = soup.find_all("table")
+    if not tables:
         return []
 
     today = datetime.now().date()
     cutoff = today + timedelta(days=90)
     events = []
 
-    for row in table.find_all("tr")[1:]:
-        cells = row.find_all("td")
-        if len(cells) < 6:
-            continue
+    for table in tables:
+        for row in table.find_all("tr")[1:]:
+            cells = row.find_all("td")
+            if len(cells) < 6:
+                continue
 
-        event_type = cells[0].get_text(strip=True)
-        name_cell = cells[2].get_text(strip=True)
-        date_text = cells[3].get_text(strip=True)
-        district = cells[4].get_text(strip=True)
+            event_type = cells[0].get_text(strip=True)
+            name_cell = cells[2].get_text(strip=True)
+            date_text = cells[3].get_text(strip=True)
+            district = cells[4].get_text(strip=True)
 
-        name = re.sub(r"(Upcoming|Completed|Ongoing).*", "", name_cell).strip()
+            name = re.sub(r"(Upcoming|Completed|Ongoing).*", "", name_cell).strip()
 
-        try:
-            start_str = date_text.split(" - ")[0].strip()
-            end_part = date_text.split(" - ")[1].strip() if " - " in date_text else start_str
-            year_match = re.search(r"\d{4}", end_part)
-            year = year_match.group() if year_match else str(today.year)
-            start_date = datetime.strptime(f"{start_str}, {year}", "%b %d, %Y").date()
-        except (ValueError, IndexError):
-            start_date = today
+            try:
+                start_str = date_text.split(" - ")[0].strip()
+                end_part = date_text.split(" - ")[1].strip() if " - " in date_text else start_str
+                year_match = re.search(r"\d{4}", end_part)
+                year = year_match.group() if year_match else str(today.year)
+                start_date = datetime.strptime(f"{start_str}, {year}", "%b %d, %Y").date()
+            except (ValueError, IndexError):
+                start_date = today
 
-        if start_date < today or start_date > cutoff:
-            continue
+            if start_date < today or start_date > cutoff:
+                continue
 
-        link_tag = row.find("a")
-        link = link_tag["href"] if link_tag else ""
+            link_tag = row.find("a")
+            link = link_tag["href"] if link_tag else ""
 
-        events.append({
-            "type": event_type,
-            "name": name,
-            "date": date_text,
-            "venue": district,
-            "link": link,
-        })
+            events.append({
+                "type": event_type,
+                "name": name,
+                "date": date_text,
+                "venue": district,
+                "link": link,
+            })
 
     return events
 
